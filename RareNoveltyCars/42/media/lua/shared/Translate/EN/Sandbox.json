@@ -1,0 +1,16 @@
+{
+    "Sandbox_RareNoveltyCars": "Rare Novelty Cars",
+
+    "Sandbox_RareNoveltyCars_MovieCars": "Movie, TV and game cars",
+    "Sandbox_RareNoveltyCars_MovieCars_tooltip": "How often the replica cars spawn compared with their normal chance: the Batmobile, KITT and KARR, the time-machine DeLorean, ECTO-1, the Mystery Machine, the Mutt Cutts van, the Payday escape van, the A-Team van, Eleanor, the Mad Max Pursuit Special, the Jurassic Park Wrangler and the Twister Jeep. <LINE> Only affects cars that spawn after the change. Cars already in the world stay.",
+
+    "Sandbox_RareNoveltyCars_ApocalypseBuilds": "Apocalypse builds",
+    "Sandbox_RareNoveltyCars_ApocalypseBuilds_tooltip": "The armored Apocalypse versions of the '49 Power Wagon, the '63 VW Type 2 van and the '79 Camaro, which are odd to find before the outbreak has properly started. <LINE> Only affects cars that spawn after the change.",
+
+    "Sandbox_RareNoveltyCars_Rarity_option1": "Unchanged",
+    "Sandbox_RareNoveltyCars_Rarity_option2": "Half as often",
+    "Sandbox_RareNoveltyCars_Rarity_option3": "Rare (a fifth as often)",
+    "Sandbox_RareNoveltyCars_Rarity_option4": "Very rare (a twentieth as often)",
+    "Sandbox_RareNoveltyCars_Rarity_option5": "Legendary (a hundredth as often)",
+    "Sandbox_RareNoveltyCars_Rarity_option6": "Never"
+}

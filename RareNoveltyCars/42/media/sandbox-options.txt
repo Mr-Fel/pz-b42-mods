@@ -1,0 +1,21 @@
+VERSION = 1,
+
+option RareNoveltyCars.MovieCars
+{
+    type = enum,
+    numValues = 6,
+    default = 4,
+    page = RareNoveltyCars,
+    translation = RareNoveltyCars_MovieCars,
+    valueTranslation = RareNoveltyCars_Rarity,
+}
+
+option RareNoveltyCars.ApocalypseBuilds
+{
+    type = enum,
+    numValues = 6,
+    default = 1,
+    page = RareNoveltyCars,
+    translation = RareNoveltyCars_ApocalypseBuilds,
+    valueTranslation = RareNoveltyCars_Rarity,
+}

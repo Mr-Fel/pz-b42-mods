@@ -1,0 +1,5 @@
+name=Pantry Watch
+id=PantryWatch
+description=Lists the perishable food you're carrying and in nearby containers, soonest-to-spoil first, and says what to freeze, eat or toss. Open it from a food item's or a fridge's right-click menu, or with a key set in Mod Options. Rotten food also gets its own Food - Rotten category, which Manage Containers can sort into a bin or compost.
+modversion=1.0
+versionMin=42.13
