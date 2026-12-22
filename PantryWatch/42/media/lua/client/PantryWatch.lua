@@ -201,15 +201,90 @@ end
 ---------------------------------------------------------------- window
 PantryWatchWindow = ISCollapsableWindow:derive("PantryWatchWindow")
 
-local COLS = { 0.00, 0.40, 0.62, 0.72, 0.82 } -- item, where, stale, rots, do (fractions of width)
+-- Column layout follows the UI font size: the three short columns get the
+-- width their longest text needs, Item and Where share what is left.
+local ADVICE_SAMPLES = { "Do", "Toss", "Eat now", "Stale: eat/freeze", "Thawing: refreeze",
+    "Fridge (can't freeze)", "Fridge OK", "Freezing 100%", "Frozen", "Freeze" }
+local layoutCache = {}
+
+local function measure(text)
+    return getTextManager():MeasureStringX(UIFont.Small, text)
+end
+
+local function fixedWidths()
+    local fh = getTextManager():getFontHeight(UIFont.Small)
+    if layoutCache.fh ~= fh then
+        local wDo = 0
+        for _, s in ipairs(ADVICE_SAMPLES) do wDo = math.max(wDo, measure(s)) end
+        layoutCache = {
+            fh = fh,
+            stale = math.max(measure("Stale in"), measure("stale"), measure("99.9d")) + 14,
+            rots = math.max(measure("Rots in"), measure("rotten"), measure("99.9d")) + 14,
+            act = wDo + 10,
+        }
+    end
+    return layoutCache
+end
+
+-- x positions of the five columns for a list this wide
+local function columns(width)
+    local f = fixedWidths()
+    local rest = math.max(160, width - 6 - f.stale - f.rots - f.act)
+    local x1 = 6
+    local x2 = x1 + math.floor(rest * 0.58)
+    local x3 = x1 + rest
+    local x4 = x3 + f.stale
+    local x5 = x4 + f.rots
+    return { x1, x2, x3, x4, x5 }
+end
+
+-- window size and place, kept between opens and game sessions
+local RECT_FILE = "PantryWatch_window.txt"
+
+local function loadRect()
+    if PW.lastRect then return PW.lastRect end
+    local ok, rect = pcall(function()
+        local r = getFileReader(RECT_FILE, false)
+        if not r then return nil end
+        local line = r:readLine()
+        r:close()
+        if not line then return nil end
+        local x, y, w, h = line:match("^(%-?%d+) (%-?%d+) (%d+) (%d+)")
+        if not x then return nil end
+        return { x = tonumber(x), y = tonumber(y), w = tonumber(w), h = tonumber(h) }
+    end)
+    if ok and rect then PW.lastRect = rect end
+    return PW.lastRect
+end
+
+local function saveRect(rect)
+    PW.lastRect = rect
+    pcall(function()
+        local wr = getFileWriter(RECT_FILE, true, false)
+        if wr then
+            wr:write(string.format("%d %d %d %d\n", rect.x, rect.y, rect.w, rect.h))
+            wr:close()
+        end
+    end)
+end
+
+local function defaultSize()
+    local f = fixedWidths()
+    local fh = f.fh
+    local w = 6 + measure("Punnet of Blackberries  x12") + 20 + measure("Military Backpack in Fridge") + 20
+        + f.stale + f.rots + f.act + 24
+    local h = (fh + 4) * 18 + fh * 4 + 30
+    return math.floor(w), math.floor(h)
+end
 
 function PantryWatchWindow:new(x, y, w, h, playerNum)
     local o = ISCollapsableWindow.new(self, x, y, w, h)
     o.playerNum = playerNum
     o.title = "Pantry Watch"
     o.resizable = true
-    o.minimumWidth = 560
-    o.minimumHeight = 220
+    local f = fixedWidths()
+    o.minimumWidth = math.floor(6 + 240 + f.stale + f.rots + f.act + 24)
+    o.minimumHeight = math.floor(f.fh * 10)
     o.lastRefresh = 0
     o.onlyCarried = false
     o.summary = ""
@@ -238,8 +313,10 @@ function PantryWatchWindow:createChildren()
     self.list.fontHgt = fh
     self.list.itemheight = fh + 4
     self.list.drawBorder = true
-    self.list.anchorLeft, self.list.anchorRight = true, true
-    self.list.anchorTop, self.list.anchorBottom = true, true
+    self.list:setAnchorLeft(true)
+    self.list:setAnchorRight(true)
+    self.list:setAnchorTop(true)
+    self.list:setAnchorBottom(true)
     self.list.doDrawItem = PantryWatchWindow.drawRow
     self.list.pwWindow = self
     self:addChild(self.list)
@@ -288,11 +365,9 @@ function PantryWatchWindow.drawRow(list, y, item, alt)
         return y + item.height
     end
     local g = item.item
-    local w = list:getWidth() - 14
     if alt then list:drawRect(0, y, list:getWidth(), item.height, 0.15, 0.3, 0.3, 0.3) end
     local ty = y + 2
-    local x = {}
-    for i, f in ipairs(COLS) do x[i] = 6 + math.floor(f * w) end
+    local x = columns(list:getWidth() - 14)
     local name = g.name
     if g.n > 1 then name = name .. "  x" .. g.n end
     list:drawText(truncate(name, x[2] - x[1] - 8), x[1], ty, 0.95, 0.95, 0.95, 1, UIFont.Small)
@@ -300,7 +375,7 @@ function PantryWatchWindow.drawRow(list, y, item, alt)
     list:drawText(PW.fmtDays(g.info.staleIn, "stale"), x[3], ty, 0.85, 0.85, 0.85, 1, UIFont.Small)
     list:drawText(PW.fmtDays(g.info.rotIn, "rotten"), x[4], ty, 0.85, 0.85, 0.85, 1, UIFont.Small)
     local c = g.info.color
-    list:drawText(g.info.advice, x[5], ty, c[1], c[2], c[3], 1, UIFont.Small)
+    list:drawText(truncate(g.info.advice, list:getWidth() - 14 - x[5]), x[5], ty, c[1], c[2], c[3], 1, UIFont.Small)
     return y + item.height
 end
 
@@ -313,15 +388,16 @@ end
 function PantryWatchWindow:render()
     ISCollapsableWindow.render(self)
     if self.isCollapsed then return end
-    local w = self.list:getWidth() - 14
+    local x = columns(self.list:getWidth() - 14)
     local labels = { "Item", "Where", "Stale in", "Rots in", "Do" }
-    for i, f in ipairs(COLS) do
-        self:drawText(labels[i], 6 + math.floor(f * w), self.headerY, 1, 1, 1, 0.8, UIFont.Small)
+    for i, label in ipairs(labels) do
+        self:drawText(label, x[i], self.headerY, 1, 1, 1, 0.8, UIFont.Small)
     end
     self:drawText(self.summary, 10, self.height - self.fh - 6 - self:resizeWidgetHeight() + 2, 0.85, 0.85, 0.85, 1, UIFont.Small)
 end
 
 function PantryWatchWindow:close()
+    saveRect({ x = self:getX(), y = self:getY(), w = self:getWidth(), h = self:getHeight() })
     ISCollapsableWindow.close(self)
     self:removeFromUIManager()
     PW.windows[self.playerNum] = nil
@@ -337,9 +413,17 @@ function PW.open(playerNum)
         win:refresh()
         return
     end
-    local w, h = 640, 420
-    local x = math.floor((getCore():getScreenWidth() - w) / 2)
-    local y = math.floor((getCore():getScreenHeight() - h) / 2)
+    local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
+    local w, h = defaultSize()
+    local x, y
+    local r = loadRect()
+    if r then w, h, x, y = r.w, r.h, r.x, r.y end
+    w = math.min(w, sw - 20)
+    h = math.min(h, sh - 20)
+    x = x or math.floor((sw - w) / 2)
+    y = y or math.floor((sh - h) / 2)
+    x = math.max(0, math.min(x, sw - w))
+    y = math.max(0, math.min(y, sh - h))
     win = PantryWatchWindow:new(x, y, w, h, playerNum)
     win:initialise()
     win:addToUIManager()

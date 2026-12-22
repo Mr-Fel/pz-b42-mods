@@ -21,6 +21,8 @@ a fridge/freezer, or bind a key in Options > Mods.
   goes on whatever would spoil first even in a fridge.
 - "Only what I'm carrying" tick box, for sorting a haul before it goes in the
   freezer.
+- The window resizes from its corner, sizes its columns to your UI font, and
+  remembers its size and position.
 - Rotten food gets its own **Food - Rotten** category (optional, on by
   default), so it groups separately in the inventory.
 - Works on its own. Works better with
